@@ -1,53 +1,74 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Student Attendance</title>
+    <title>Voting App</title>
 </head>
 <body>
-    <h1>Mark Your Attendance</h1>
 
-    <!-- Buttons for each subject -->
-    <button onclick="attend('CSCI')">CSCI</button>
-    <button onclick="attend('Arts')">Arts</button>
-    <button onclick="attend('Technology')">Technology</button>
-    <button onclick="attend('Philosophy')">Philosophy</button>
+<h1>Vote Your Favorite Subject</h1>
 
-    <h2>Current Attendance:</h2>
-    <p id="CSCI">CSCI: 0</p>
-    <p id="Arts">Arts: 0</p>
-    <p id="Technology">Technology: 0</p>
-    <p id="Philosophy">Philosophy: 0</p>
+<label><input type="radio" name="vote" onclick="vote('CSCI')"> CSCI</label><br>
+<label><input type="radio" name="vote" onclick="vote('Arts')"> Arts</label><br>
+<label><input type="radio" name="vote" onclick="vote('Technology')"> Technology</label><br>
+<label><input type="radio" name="vote" onclick="vote('Philosophy')"> Philosophy</label><br><br>
 
-    <!-- Supabase JS library -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
-    <script>
-        // Supabase credentials
-        const supabaseUrl = "https://eirpbnmyjrgixavxrcau.supabase.co";
-        const supabaseKey = "sb_publishable_fk-9Xy4YIvs2JrYlk116xQ_czqzDyWC";
-        const supabase = supabase.createClient(supabaseUrl, supabaseKey);
+<h2>Current Votes:</h2>
+<p id="CSCI">CSCI: 0</p>
+<p id="Arts">Arts: 0</p>
+<p id="Technology">Technology: 0</p>
+<p id="Philosophy">Philosophy: 0</p>
 
-        // Load current attendance counts
-        async function getAttendance() {
-            let { data } = await supabase.from('attendance').select('*');
-            const subjects = ['CSCI','Arts','Technology','Philosophy'];
-            subjects.forEach(subj => {
-                const count = data.find(x => x.subject === subj)?.count || 0;
-                document.getElementById(subj).innerText = subj + ': ' + count;
-            });
-        }
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
 
-        // Mark attendance / increment count
-        async function attend(subject) {
-            let { data } = await supabase.from('attendance').select('*').eq('subject', subject).single();
-            if (data) {
-                await supabase.from('attendance').update({ count: data.count + 1 }).eq('subject', subject);
-            }
-            getAttendance(); // refresh display
-        }
+<script>
+const supabaseUrl = "https://eirpbnmyjrgixavxrcau.supabase.co";
+const supabaseKey = "sb_publishable_fk-9Xy4YIvs2JrYlk116xQ_czqzDyWC";
+const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
 
-        // Load initial data & auto-refresh every 5 seconds
-        getAttendance();
-        setInterval(getAttendance, 5000);
-    </script>
+// Load votes
+async function loadVotes() {
+    const { data, error } = await supabase.from('votes').select('*');
+
+    if (error) {
+        console.log("ERROR:", error);
+        return;
+    }
+
+    data.forEach(row => {
+        document.getElementById(row.option).innerText =
+            row.option + ": " + row.count;
+    });
+}
+
+// Vote
+async function vote(option) {
+    const { data, error } = await supabase
+        .from('votes')
+        .select('*')
+        .eq('option', option)
+        .single();
+
+    if (error) {
+        console.log("READ ERROR:", error);
+        return;
+    }
+
+    const { error: updateError } = await supabase
+        .from('votes')
+        .update({ count: data.count + 1 })
+        .eq('option', option);
+
+    if (updateError) {
+        console.log("UPDATE ERROR:", updateError);
+        return;
+    }
+
+    loadVotes();
+}
+
+// Initial load
+loadVotes();
+</script>
+
 </body>
 </html>
